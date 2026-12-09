@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1E6B60" id="metaThemeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="Hörsaal-Audioaufnahme mit Offline-Sicherung, Stimm-/Nebengesprächsfilter und Gemini-Zusammenfassung." />
+  <title>LectureFlow — Uni PWA</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-frame">
+    <!-- MOBILE / PORTRAIT TOPBAR (sichtbar auf Portrait & Split-Screen <= 920px) -->
+    <header class="mobile-topbar">
+      <div class="brand-compact">
+        <div class="brand-mark-sm">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" x2="12" y1="19" y2="22"></line>
+          </svg>
+        </div>
+        <span class="brand-name">LectureFlow</span>
+      </div>
+      <div class="mobile-topbar-right">
+        <span class="net-pill" id="mobileNetPill">Online</span>
+        <button class="btn btn-primary btn-sm hidden" id="btnInstallPwaMobile">📲 App</button>
+        <button class="btn-icon" id="btnThemeToggleMobile" aria-label="Dark Mode umschalten">🌓</button>
+      </div>
+    </header>
+
+    <!-- LANDSCAPE SIDEBAR (> 920px, ideal für Galaxy Tab S8 im Querformat / DeX) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" x2="12" y1="19" y2="22"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">LectureFlow</span>
+          <span class="brand-sub">Tablet PWA · Offline-Safe</span>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-new-rec" id="btnSidebarRecord">
+        <span class="rec-dot-icon"></span>
+        <span>Neue Aufnahme</span>
+      </button>
+
+      <button class="btn btn-secondary btn-install-sidebar hidden" id="btnInstallPwaSidebar">
+        📲 Als App installieren
+      </button>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="home">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Startseite</span>
+        </button>
+        <button class="nav-item" data-view="notetaker">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Aufnahme</span>
+          <span class="nav-live-pill hidden" id="navLivePill">LIVE</span>
+        </button>
+        <button class="nav-item" data-view="recordings">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Fächer &amp; Archiv</span>
+          <span class="nav-count" id="navRecCount">0</span>
+        </button>
+        <button class="nav-item" data-view="insights">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Erkenntnisse</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Einstellungen</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="engine-status" id="sidebarStatusWrap">
+          <span class="status-dot" id="llmStatusDot"></span>
+          <span id="llmStatusText">Prüfe Status...</span>
+        </div>
+        <button class="btn-icon" id="btnThemeToggle" title="Light / Dark Mode umschalten">
+          <svg id="iconSun" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg id="iconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTENT CANVAS -->
+    <main class="content-canvas">
+      <!-- Versteckter File-Input für Tablet Audio-Import (.mp3, .m4a, .wav, .webm) -->
+      <input type="file" id="hiddenAudioImport" accept="audio/*,.mp3,.m4a,.wav,.webm,.ogg,.flac,.aac" class="hidden" />
+
+      <!-- 1. VIEW: STARTSEITE -->
+      <section class="view active" id="view-home">
+        <header class="view-header">
+          <div>
+            <p class="eyebrow">Hörsaal-Studio · Samsung Galaxy Tab</p>
+            <h1 class="view-title">Vorlesungen klar festhalten.</h1>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btnImportAudioHome">
+              📂 Audio importieren
+            </button>
+          </div>
+        </header>
+
+        <!-- Hinweis-Banner falls noch kein Gemini API-Key hinterlegt -->
+        <div class="api-setup-banner card hidden" id="homeApiBanner">
+          <div>
+            <strong>🔑 Gemini API-Key noch nicht hinterlegt</strong>
+            <p>Aufnahmen funktionieren bereits 100% offline! Hinterlege in den Einstellungen deinen Gemini API-Key, um Aufnahmen anschließend transkribieren und zusammenfassen zu lassen.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnGoToSettingsBanner">Jetzt einrichten →</button>
+        </div>
+
+        <!-- Quick-Start Cards -->
+        <div class="quickstart-grid">
+          <div class="quick-card" id="cardQuickLecture">
+            <div class="quick-badge">Modus A · Hörsaal</div>
+            <h3>Vorlesung aufnehmen</h3>
+            <p>Sichert alle 3 Sek. offline in IndexedDB (mit Wake Lock). Gemini fokussiert den Dozenten, streicht Nebengespräche &amp; Füllwörter und fasst alles zusammen.</p>
+            <span class="quick-cta">Aufnahme öffnen →</span>
+          </div>
+          <div class="quick-card" id="cardQuickTrainer">
+            <div class="quick-badge badge-amber">Modus B · Rhetorik</div>
+            <h3>Speaking Trainer</h3>
+            <p>Für Referate &amp; Kolloquien: Behält Füllwörter bewusst im Transkript, liefert klickbare Zeitstempel, WPM-Tempo &amp; KI-Rhetorik-Coaching.</p>
+            <span class="quick-cta">Training öffnen →</span>
+          </div>
+        </div>
+
+        <!-- KPI Box -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Transkribierte Wörter</span>
+            <strong class="kpi-value" id="kpiWords">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Ø Sprechtempo</span>
+            <strong class="kpi-value"><span id="kpiWpm">0</span> <small>WPM</small></strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Gefilterte Nebengespräche / Füllwörter</span>
+            <strong class="kpi-value"><span id="kpiSideTalks">0</span> <small>/</small> <span id="kpiFillers">0</span></strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Uni-Streak</span>
+            <strong class="kpi-value"><span id="kpiStreak">0</span> <small>Tage</small></strong>
+          </div>
+        </div>
+
+        <!-- Filter-Tabs & Liste -->
+        <div class="section-bar">
+          <div class="pill-tabs" id="homeFilterTabs">
+            <button class="pill-tab active" data-filter="all">Alle</button>
+            <button class="pill-tab" data-filter="today">Heute</button>
+            <button class="pill-tab" data-filter="pending">Bereit für Gemini <span class="badge-inline" id="badgePendingCount">0</span></button>
+          </div>
+        </div>
+
+        <div class="recording-list" id="homeRecordingList"></div>
+      </section>
+
+      <!-- 2. VIEW: NOTETAKER (TABLET RECORDER) -->
+      <section class="view" id="view-notetaker">
+        <header class="view-header">
+          <div>
+            <p class="eyebrow">Tablet-Mikrofon · Offline-Safe IndexedDB</p>
+            <h1 class="view-title">Notetaker</h1>
+          </div>
+          <div class="segmented-switch" id="ntModeSwitch">
+            <button class="seg-btn active" data-mode="lecture">🎓 Vorlesung</button>
+            <button class="seg-btn" data-mode="speaking_trainer">🎙️ Speaking Trainer</button>
+          </div>
+        </header>
+
+        <div class="notetaker-config card" id="ntConfigCard">
+          <div class="form-grid-4">
+            <div class="field">
+              <label for="ntTitle">Titel der Sitzung</label>
+              <input type="text" id="ntTitle" placeholder="z. B. 09.12.26 Algorithmen" />
+            </div>
+            <div class="field">
+              <label for="ntSubject">Studienfach</label>
+              <div class="input-with-btn">
+                <select id="ntSubject"></select>
+                <button class="btn btn-secondary btn-touch-sq" id="btnQuickAddSubject" title="Neues Fach anlegen">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="ntMicProfile">Tablet-Mikrofon-Profil</label>
+              <select id="ntMicProfile">
+                <option value="lecture_hall">🏛️ Hörsaal (Weitfeld-Verstärkung)</option>
+                <option value="near_field">🎙️ Nahfeld / Eigene Stimme</option>
+              </select>
+            </div>
+            <div class="field" id="ntVoiceFilterField">
+              <label for="ntVoiceFilter">Stimm- &amp; Nebengesprächs-Filter</label>
+              <select id="ntVoiceFilter">
+                <option value="smart">Smart: Dozent + Fachfragen (Nebengespräche raus)</option>
+                <option value="strict">Strikt: Nur Hauptstimme (Dozent)</option>
+                <option value="all_voices">Alle Stimmen kennzeichnen</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Studio Waveform Stage -->
+        <div class="recorder-stage card">
+          <div class="stage-top">
+            <span class="rec-state-badge" id="ntStateBadge">Bereit für Aufnahme</span>
+            <div class="stage-pills-right">
+              <span class="meta-pill" id="ntWakeLockBadge">🔓 Standby normal</span>
+              <span class="meta-pill" id="ntSavedChunksBadge">💾 IndexedDB bereit</span>
+            </div>
+          </div>
+
+          <div class="timer-display" id="ntTimer">00:00:00</div>
+
+          <div class="waveform-wrap">
+            <canvas id="waveformCanvas" width="880" height="114"></canvas>
+          </div>
+
+          <!-- Controls vor Start -->
+          <div class="stage-controls" id="ntControlsIdle">
+            <button class="btn btn-record-lg" id="btnStartRecord">
+              <span class="rec-circle"></span>
+              <span>Aufnahme starten</span>
+            </button>
+            <button class="btn btn-secondary btn-lg-touch" id="btnImportAudioNt">
+              📂 Audiodatei importieren
+            </button>
+          </div>
+
+          <!-- 3 Touch-Aktionen während Aufnahme -->
+          <div class="stage-controls hidden" id="ntControlsActive">
+            <button class="btn btn-secondary btn-lg-touch" id="btnTogglePause">⏸ Pause</button>
+            <button class="btn btn-primary btn-lg-touch" id="btnStopAndAnalyze">
+              ✨ Stopp &amp; mit Gemini auswerten
+            </button>
+            <button class="btn btn-outline btn-lg-touch" id="btnStopSaveOffline">
+              💾 Nur lokal speichern (0 Sek.)
+            </button>
+          </div>
+        </div>
+
+        <div class="card info-strip">
+          <strong>🛡️ Hörsaal-Sicherheit aktiv:</strong> Deine Aufnahme wird im komprimierten Format (~29 MB/Stunde) alle 3 Sekunden live im internen Speicher deines Tab S8 gesichert. Selbst ohne Hörsaal-WLAN oder bei einem Tab-Reload geht nichts verloren!
+        </div>
+      </section>
+
+      <!-- 3. VIEW: FÄCHER & ARCHIV -->
+      <section class="view" id="view-recordings">
+        <header class="view-header">
+          <div>
+            <p class="eyebrow">Fächer &amp; Lokales Archiv</p>
+            <h1 class="view-title" id="recViewTitle">Studienfächer</h1>
+          </div>
+          <div class="header-actions">
+            <input type="search" id="recSearchInput" class="search-input" placeholder="Skripte durchsuchen..." />
+            <button class="btn btn-secondary" id="btnNewSubjectFolder">+ Fach</button>
+          </div>
+        </header>
+
+        <div class="folder-breadcrumb hidden" id="folderBreadcrumb">
+          <button class="btn-link" id="btnBackToFolders">← Alle Fach-Ordner</button>
+          <span>/</span>
+          <strong id="activeFolderName">Allgemein</strong>
+        </div>
+
+        <div class="subject-grid" id="subjectFolderGrid"></div>
+        <div class="recording-list" id="folderRecordingList"></div>
+      </section>
+
+      <!-- 4. VIEW: DETAIL-ANSICHT -->
+      <section class="view" id="view-detail">
+        <div class="detail-topbar">
+          <button class="btn-link" id="btnDetailBack">← Zurück</button>
+          <div class="detail-actions">
+            <button class="btn btn-primary btn-sm" id="btnDetailAnalyze">✨ Mit Gemini auswerten</button>
+            <button class="btn btn-secondary btn-sm" id="btnDetailExportMd">⬇ .md</button>
+            <button class="btn btn-secondary btn-sm" id="btnDetailExportTxt">⬇ .txt</button>
+            <button class="btn btn-secondary btn-sm" id="btnDetailDownloadAudio">⬇ Audio</button>
+            <button class="btn btn-danger-ghost btn-sm" id="btnDetailDelete">Löschen</button>
+          </div>
+        </div>
+
+        <!-- Fortschrittsbalken während File-API Upload & KI-Auswertung -->
+        <div class="progress-banner card hidden" id="detailProgressCard">
+          <div class="progress-info">
+            <span class="spinner-dot"></span>
+            <strong id="detailStepLabel">Starte Gemini-Auswertung...</strong>
+            <span id="detailProgressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="detailProgressFill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Fehler-Hinweis falls API-Call fehlschlug (z. B. kein WLAN) -->
+        <div class="recorder-error hidden" id="detailErrorBanner"></div>
+
+        <!-- Meta-Header & Edit -->
+        <div class="detail-header card">
+          <div class="detail-meta-main">
+            <div class="detail-badges" id="detailBadges"></div>
+            <h1 class="detail-title" id="detailTitle">Vorlesung</h1>
+            <p class="detail-sub" id="detailSubtitle"></p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btnToggleMetaEdit">Bearbeiten</button>
+        </div>
+
+        <div class="meta-edit-drawer card hidden" id="detailMetaDrawer">
+          <div class="form-grid-4">
+            <div class="field">
+              <label>Titel</label>
+              <input type="text" id="editMetaTitle" />
+            </div>
+            <div class="field">
+              <label>Fach</label>
+              <select id="editMetaSubject"></select>
+            </div>
+            <div class="field">
+              <label>Datum</label>
+              <input type="date" id="editMetaDate" />
+            </div>
+            <div class="field">
+              <label>Stimmfilter-Modus</label>
+              <select id="editMetaVoiceFilter">
+                <option value="smart">Smart (Dozent + Fachfragen)</option>
+                <option value="strict">Strikt (Nur Hauptstimme)</option>
+                <option value="all_voices">Alle Stimmen anzeigen</option>
+              </select>
+            </div>
+          </div>
+          <div class="drawer-actions">
+            <button class="btn btn-primary btn-sm" id="btnSaveMeta">Speichern</button>
+            <button class="btn btn-secondary btn-sm" id="btnSaveMetaAndRerun">Speichern &amp; neu mit Gemini filtern</button>
+          </div>
+        </div>
+
+        <!-- Audio-Player & Stimm-/Füllwort-Chips -->
+        <div class="player-card card">
+          <div class="audio-row">
+            <audio id="detailAudioPlayer" controls preload="metadata"></audio>
+            <div class="speed-controls" id="audioSpeedControls">
+              <button class="speed-btn active" data-speed="1">1×</button>
+              <button class="speed-btn" data-speed="1.25">1.25×</button>
+              <button class="speed-btn" data-speed="1.5">1.5×</button>
+              <button class="speed-btn" data-speed="2">2×</button>
+            </div>
+          </div>
+
+          <!-- Stimmverteilung & Filter-Bilanz -->
+          <div class="voice-filter-summary" id="detailVoiceSummary"></div>
+
+          <!-- Klickbare Füllwort-Chips (Audio-Seek) -->
+          <div class="filler-chips-block hidden" id="detailFillerBlock">
+            <span class="chips-label">Erkannte Füllwörter (Antippen springt direkt zur Stelle im Audio):</span>
+            <div class="chips-scroll" id="detailFillerChips"></div>
+          </div>
+        </div>
+
+        <!-- 4 Detail-Tabs -->
+        <div class="detail-tabs-bar">
+          <div class="pill-tabs scrollable-tabs" id="detailContentTabs">
+            <button class="pill-tab active" data-tab="summary">📋 Zusammenfassung</button>
+            <button class="pill-tab" data-tab="clean">✨ Bereinigtes Skript</button>
+            <button class="pill-tab" data-tab="speakers">🗣️ Stimmen &amp; Segmente</button>
+            <button class="pill-tab" data-tab="coaching">🎯 Speaking &amp; Coaching</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btnCopyActiveTab">📋 Kopieren</button>
+        </div>
+
+        <div class="detail-tab-panel card" id="detailTabContent"></div>
+      </section>
+
+      <!-- 5. VIEW: ERKENNTNISSE -->
+      <section class="view" id="view-insights">
+        <header class="view-header">
+          <div>
+            <p class="eyebrow">Speaking-Analyse &amp; Lern-Aktivität</p>
+            <h1 class="view-title">Erkenntnisse</h1>
+          </div>
+        </header>
+
+        <div class="insights-grid">
+          <div class="card insight-card">
+            <h3>Sprechtempo-Gauge (Ø WPM)</h3>
+            <p class="subtle-hint">Idealbereich für verständliche Vorträge: 120–150 Wörter/Min.</p>
+            <div class="gauge-wrap" id="wpmGaugeContainer"></div>
+          </div>
+
+          <div class="card insight-card">
+            <h3>Häufigste Füllwörter (Speaking Trainer)</h3>
+            <p class="subtle-hint">Mit Zeitstempeln aus deinen Präsentationsübungen erfasst.</p>
+            <div class="filler-bars" id="insightsFillerBars"></div>
+          </div>
+        </div>
+
+        <div class="card insight-card">
+          <div class="heatmap-header">
+            <div>
+              <h3>12-Wochen-Aktivitäts-Heatmap</h3>
+              <p class="subtle-hint">Aufgezeichnete Vorlesungen &amp; Übungseinheiten der letzten 84 Tage</p>
+            </div>
+            <div class="heatmap-legend">
+              <span>Weniger</span>
+              <i class="hm-cell lv-0"></i>
+              <i class="hm-cell lv-1"></i>
+              <i class="hm-cell lv-2"></i>
+              <i class="hm-cell lv-3"></i>
+              <span>Mehr</span>
+            </div>
+          </div>
+          <div class="heatmap-grid" id="insightsHeatmap"></div>
+        </div>
+      </section>
+
+      <!-- 6. VIEW: EINSTELLUNGEN -->
+      <section class="view" id="view-settings">
+        <header class="view-header">
+          <div>
+            <p class="eyebrow">Tablet-Konfiguration &amp; Gemini API</p>
+            <h1 class="view-title">Einstellungen</h1>
+          </div>
+          <button class="btn btn-primary" id="btnSaveSettings">Speichern</button>
+        </header>
+
+        <div class="settings-stack">
+          <!-- Gemini API -->
+          <div class="card settings-card">
+            <h3>1. Google Gemini API (Direkt vom Browser)</h3>
+            <p class="subtle-hint">Dein API-Key wird ausschließlich lokal auf deinem Galaxy Tab gespeichert und direkt an die offizielle Google Gemini File API gesendet.</p>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="setGeminiKey">Gemini API-Key</label>
+                <div class="input-with-btn">
+                  <input type="password" id="setGeminiKey" placeholder="AIzaSy... (von aistudio.google.com)" autocomplete="off" />
+                  <button type="button" class="btn btn-secondary btn-touch-sq" id="btnToggleKeyVis" title="Anzeigen/Verbergen">👁️</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="setGeminiModel">Gemini-Modell</label>
+                <select id="setGeminiModel">
+                  <option value="gemini-2.5-flash">Gemini 2.5 Flash (Empfohlen · Schnell &amp; 1M Kontext)</option>
+                  <option value="gemini-2.5-pro">Gemini 2.5 Pro (Maximale Analysetiefe)</option>
+                  <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite (Ultra-schnell)</option>
+                  <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="settings-test-row">
+              <button class="btn btn-secondary btn-sm" id="btnTestLlm">⚡ Verbindung testen</button>
+              <span id="llmTestResult" class="test-feedback"></span>
+            </div>
+          </div>
+
+          <!-- Aufnahme & Stimmfilter Standards -->
+          <div class="card settings-card">
+            <h3>2. Hörsaal-Aufnahme &amp; Stimmfilter-Standard</h3>
+            <div class="form-grid-2">
+              <div class="field">
+                <label for="setMicProfile">Standard-Mikrofon-Profil</label>
+                <select id="setMicProfile">
+                  <option value="lecture_hall">🏛️ Hörsaal-Modus (Weitfeld-AGC, keine Stimm-Unterdrückung)</option>
+                  <option value="near_field">🎙️ Nahfeld-Modus (Noise-Suppression für eigene Stimme)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="setVoiceFilter">Standard-Stimmfilter</label>
+                <select id="setVoiceFilter">
+                  <option value="smart">Smart (Dozent + Fachfragen, Nebengespräche raus)</option>
+                  <option value="strict">Strikt (Nur Hauptstimme behalten)</option>
+                  <option value="all_voices">Alle Stimmen getrennt anzeigen</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Studienfächer -->
+          <div class="card settings-card">
+            <h3>3. Studienfächer (Ordner)</h3>
+            <div class="subjects-editor" id="settingsSubjectsList"></div>
+            <div class="add-subject-row">
+              <input type="text" id="newSubjectNameInput" placeholder="Neues Fach (z. B. Statistik, Recht, BWL)" />
+              <input type="color" id="newSubjectColorInput" value="#1E6B60" />
+              <button class="btn btn-secondary btn-sm" id="btnAddSubjectSettings">Hinzufügen</button>
+            </div>
+          </div>
+
+          <!-- Darstellung & Tablet Speicher -->
+          <div class="card settings-card">
+            <h3>4. Darstellung &amp; Lokaler Tablet-Speicher</h3>
+            <div class="toggles-list">
+              <label class="toggle-row">
+                <input type="checkbox" id="setDarkMode" />
+                <span>Dark-Mode aktivieren (Studio Dark #151618 – schont OLED-Akku auf dem Tab S8)</span>
+              </label>
+            </div>
+            <div class="storage-info-bar" id="storageQuotaInfo">
+              Lokaler IndexedDB-Speicher wird geprüft...
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM TAB BAR FÜR PORTRAIT & SPLIT-SCREEN (<= 920px) -->
+    <nav class="bottom-nav">
+      <button class="bnav-item active" data-view="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Start</span>
+      </button>
+      <button class="bnav-item" data-view="notetaker">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Aufnahme</span>
+        <span class="bnav-dot hidden" id="bnavLiveDot"></span>
+      </button>
+      <button class="bnav-item" data-view="recordings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>Fächer</span>
+      </button>
+      <button class="bnav-item" data-view="insights">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Insights</span>
+      </button>
+      <button class="bnav-item" data-view="settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Setup</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Benachrichtigung -->
+  <div class="toast hidden" id="appToast"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
